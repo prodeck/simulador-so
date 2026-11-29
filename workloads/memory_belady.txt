@@ -1,0 +1,17 @@
+# Sequência clássica de referências 1,2,3,4,1,2,5,1,2,3,4,5 (anomalia de Belady com FIFO).
+# Use com --page-size 100: o endereço N*100 pertence à página N.
+# FIFO: 3 molduras -> 9 faltas; 4 molduras -> 10 faltas.   LRU: 3 -> 10 faltas; 4 -> 8 faltas.
+PROCESS 1 ARRIVAL 0 PRIORITY 1 SPACE 1000
+  MEM 100
+  MEM 200
+  MEM 300
+  MEM 400
+  MEM 100
+  MEM 200
+  MEM 500
+  MEM 100
+  MEM 200
+  MEM 300
+  MEM 400
+  MEM 500
+ENDPROCESS

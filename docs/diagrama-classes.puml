@@ -1,0 +1,212 @@
+@startuml
+' Diagrama de classes ATUALIZADO conforme o código entregue.
+' Para abrir no draw.io: Organizar > Inserir > Avançado > PlantUML, e cole este texto.
+skinparam classAttributeIconSize 0
+skinparam packageStyle rectangle
+
+package "sim.core" {
+  class SimulationEngine {
+    -currentLogicalClock: long
+    -eventQueue: PriorityQueue<Event>
+    -isRunning: boolean
+    +scheduleEvent(e: Event)
+    +run()
+    +getCurrentClock(): long
+  }
+  class Event {
+    -timestamp: long
+    -type: EventType
+    -targetObject: Object
+    -description: String
+    -cancelled: boolean
+    +execute()
+    +cancel()
+  }
+  enum EventType
+  class Logger { +log(clock, type, objects, details) +comment(text) +writeToFile(path, extra) }
+  class MetricsManager {
+    +recordEvent(e: Event)
+    +finish(...): Summary
+    +calculateTurnaroundTime(): double
+    +calculateWaitingTime(): double
+    +calculateCPUUtilization(): double
+  }
+  class SimConfig { +validate() +describe(): String }
+}
+
+package "sim.kernel" {
+  class Kernel {
+    -pendingLoads: Map
+    +run(workload): Summary
+    -changeThreadState(t, to, cause, detail)
+    -dispatch(t) -preemptRunning(reason) -runLoop(t)
+    +onIoCompleted(device, request)
+  }
+}
+
+package "sim.process" {
+  class Process {
+    -pid: int
+    -arrivalTime: long
+    -priority: int
+    -addressSpaceSize: long
+    +deriveState(): ProcessState
+  }
+  class ProcessControlBlock {
+    -state: ProcessState
+    -priority: int
+    -creationTime: long
+    -logicalPC: long
+    -registers: Map
+    -pageTable: PageTable
+    -openFileTable: Map<Integer,FileDescriptor>
+  }
+  class SimThread {
+    -tid: int
+    -program: List<Operation>
+    -waitingTime: long
+    -firstRunTime: long
+    +currentOp(): Operation
+    +advance()
+  }
+  class ThreadControlBlock {
+    -state: ThreadState
+    -logicalPC: long
+    -registers: Map
+    -logicalStack: Deque<String>
+  }
+  abstract class Operation { #remaining: int +kind() +consume(n) }
+  class "Operation.Cpu" as OpCpu
+  class "Operation.Mem" as OpMem
+  class "Operation.Io" as OpIo
+  class "Operation.WaitIo" as OpWait
+  class "Operation.FileOp" as OpFile
+  enum ProcessState
+  enum ThreadState
+}
+
+package "sim.cpu" {
+  class CPU {
+    -state: State
+    -currentThread: SimThread
+    -quantumLeft: int
+    -contextSwitchCost: int
+    +dispatch(t): boolean
+    +preempt(): SimThread
+  }
+  class Scheduler {
+    -readyQueue: List<SimThread>
+    +addReadyThread(t)
+    +schedule(): SimThread
+    +peek(): SimThread
+  }
+  interface ISchedulerPolicy {
+    +selectNextThread(q): SimThread
+    +isPreemptivelyDriven(): boolean
+    +getQuantum(): int
+    +shouldPreempt(running, candidate): boolean
+  }
+  class FCFSPolicy
+  class RoundRobinPolicy { -quantum: int }
+  class PriorityPolicy { -isPreemptive: boolean }
+}
+
+package "sim.memory" {
+  class MemoryManager {
+    -pageSize: int
+    -totalFrames: int
+    +access(p, vaddr): AccessResult
+    +translateAddress(p, vaddr): long
+    +loadPage(p, page): LoadResult
+    +releaseProcess(pid): int
+  }
+  class PageTable { +getEntry(page): PageTableEntry }
+  class PageTableEntry { -frameNumber -presentBit -modifiedBit }
+  class Frame { -frameId -occupiedByProcessId -pageNumber -isFree }
+  interface IPageReplacementPolicy {
+    +onPageLoaded(frame) +onPageAccessed(frame) +onFrameFreed(frame)
+    +selectVictimFrame(frames): int
+  }
+  class FIFOReplacement
+  class LRUReplacement
+}
+
+package "sim.io" {
+  abstract class IODevice {
+    -deviceId -serviceTime -requestQueue -isBusy
+    +submit(r: IORequest)
+    +{abstract} processRequest(r)
+    +completeRequest(): IORequest
+  }
+  class BlockDevice
+  class CharacterDevice
+  class IORequest { -requestId -isBlocking -units }
+  interface IORequestPolicy { +selectNext(queue): IORequest }
+  class FCFSRequestPolicy
+  interface IOCompletionListener { +onIoCompleted(device, request) }
+}
+
+package "sim.fs" {
+  class FileSystem {
+    +mkdir(path) +createFile(path, perms)
+    +open(pcb, path, mode): FileDescriptor
+    +read(pcb, fd, n) +write(pcb, fd, n)
+    +close(pcb, fd) +remove(path) +list(path)
+  }
+  abstract class FileSystemNode { -name -creationTime -modificationTime -permissions }
+  class DirectoryNode
+  class FileNode
+  class FileControlBlock { -fileId -allocatedBlocks -fileSize }
+  class FileDescriptor { -descriptorId -globalTableIndex -currentOffset -mode }
+  class GlobalOpenFileTable { +registerOpen(f): int +unregisterOpen(i) }
+}
+
+package "sim.workload" {
+  class WorkloadParser { +parse(text, source, devices): List<Process> }
+  class WorkloadGenerator { +generate(type, n, seed): String }
+}
+
+Kernel --> SimulationEngine
+Kernel --> Scheduler
+Kernel --> CPU
+Kernel --> MemoryManager
+Kernel --> FileSystem
+Kernel --> "2" IODevice
+Kernel ..|> IOCompletionListener
+Kernel --> Logger
+Kernel --> MetricsManager
+SimulationEngine o-- Event
+Event --> EventType
+Scheduler o-- ISchedulerPolicy
+ISchedulerPolicy <|.. FCFSPolicy
+ISchedulerPolicy <|.. RoundRobinPolicy
+ISchedulerPolicy <|.. PriorityPolicy
+Process *-- ProcessControlBlock
+Process "1" *-- "1..*" SimThread
+SimThread *-- ThreadControlBlock
+SimThread *-- "1..*" Operation
+Operation <|-- OpCpu
+Operation <|-- OpMem
+Operation <|-- OpIo
+Operation <|-- OpWait
+Operation <|-- OpFile
+ProcessControlBlock *-- PageTable
+ProcessControlBlock o-- FileDescriptor
+PageTable *-- PageTableEntry
+MemoryManager *-- Frame
+MemoryManager o-- IPageReplacementPolicy
+IPageReplacementPolicy <|.. FIFOReplacement
+IPageReplacementPolicy <|.. LRUReplacement
+IODevice <|-- BlockDevice
+IODevice <|-- CharacterDevice
+IODevice o-- IORequestPolicy
+IORequestPolicy <|.. FCFSRequestPolicy
+IODevice "1" o-- "*" IORequest
+FileSystem *-- DirectoryNode
+FileSystem *-- GlobalOpenFileTable
+FileSystemNode <|-- DirectoryNode
+FileSystemNode <|-- FileNode
+FileNode *-- FileControlBlock
+DirectoryNode o-- FileSystemNode
+WorkloadParser ..> Process
+@enduml

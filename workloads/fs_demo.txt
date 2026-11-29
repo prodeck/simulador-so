@@ -1,0 +1,27 @@
+# Demonstração do sistema de arquivos: operações válidas e inválidas.
+# Com --block-size 64 cada bloco guarda 60 bytes úteis (4 bytes de ponteiro).
+PROCESS 1 ARRIVAL 0 PRIORITY 1
+  FILE MKDIR /home
+  FILE MKDIR /home/aluno
+  FILE CREATE /home/aluno/a.txt RW
+  FILE CREATE /home/aluno/leitura.txt R
+  FILE OPEN /home/aluno/a.txt RW AS a
+  FILE WRITE a 130
+  FILE LIST /home/aluno
+  FILE OPEN /home/aluno/a.txt R AS r
+  FILE READ r 50
+  FILE READ r 200
+  FILE CLOSE r
+  FILE OPEN /home/aluno/leitura.txt W AS x
+  FILE OPEN /home/aluno/leitura.txt R AS l
+  FILE WRITE l 10
+  FILE CLOSE a
+  FILE WRITE a 5
+  FILE DELETE /home/aluno/leitura.txt
+  FILE CLOSE l
+  FILE DELETE /home/aluno/leitura.txt
+  FILE DELETE /home
+  FILE MKDIR /home/aluno
+  FILE DELETE /nao/existe
+  FILE LIST /home/aluno
+ENDPROCESS

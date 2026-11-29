@@ -1,0 +1,62 @@
+# Carga mista: CPU, memória, E/S bloqueante e não bloqueante, arquivos e um processo com 2 threads.
+# Espaço de endereçamento de 2048 bytes por processo (com --page-size 256 são 8 páginas).
+
+PROCESS 1 ARRIVAL 0 PRIORITY 3 SPACE 2048
+  CPU 6
+  MEM 0
+  MEM 256
+  MEM 0
+  IO DISK BLOCKING
+  CPU 4
+  MEM 256
+  MEM 768
+  MEM 0
+ENDPROCESS
+
+PROCESS 2 ARRIVAL 2 PRIORITY 1 SPACE 2048
+  CPU 3
+  MEM 1024
+  IO TTY NONBLOCKING
+  CPU 5
+  WAITIO
+  CPU 2
+ENDPROCESS
+
+# Processo com duas threads: a thread 1 faz E/S enquanto a thread 2 pode usar a CPU.
+PROCESS 3 ARRIVAL 3 PRIORITY 2 SPACE 2048
+  THREAD 1
+    CPU 3
+    IO DISK BLOCKING
+    CPU 2
+  ENDTHREAD
+  THREAD 2
+    CPU 7
+    MEM 1280
+    MEM 1536
+    CPU 1
+  ENDTHREAD
+ENDPROCESS
+
+# Processo com operações de arquivo (inclui erros propositais para mostrar a detecção).
+PROCESS 4 ARRIVAL 5 PRIORITY 2 SPACE 1024
+  FILE MKDIR /docs
+  FILE CREATE /docs/nota.txt RW
+  FILE OPEN /docs/nota.txt RW AS f
+  FILE WRITE f 700
+  FILE CLOSE f
+  FILE OPEN /docs/nota.txt R AS g
+  FILE READ g 100
+  FILE CLOSE g
+  FILE READ f 10
+  FILE DELETE /docs/inexistente.txt
+  CPU 4
+  FILE LIST /docs
+ENDPROCESS
+
+PROCESS 5 ARRIVAL 8 PRIORITY 4 SPACE 2048
+  CPU 5
+  MEM 0
+  MEM 2047
+  IO DISK BLOCKING 2
+  CPU 3
+ENDPROCESS

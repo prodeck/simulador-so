@@ -1,0 +1,15 @@
+# Carga de verificação manual (3 processos, 1 thread cada, 1 E/S).
+# Resultados esperados (a mão) estão no README.
+PROCESS 1 ARRIVAL 0 PRIORITY 2
+  CPU 5
+  IO DISK BLOCKING
+  CPU 2
+ENDPROCESS
+
+PROCESS 2 ARRIVAL 1 PRIORITY 1
+  CPU 3
+ENDPROCESS
+
+PROCESS 3 ARRIVAL 2 PRIORITY 3
+  CPU 4
+ENDPROCESS
