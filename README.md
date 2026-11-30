@@ -107,3 +107,9 @@ workloads/  docs/  scripts/
 
 ## Autoria
 Nenhum pacote externo. **Declare no relatório as ferramentas de apoio (inclusive IA)** conforme a disciplina, e garanta que todos saibam explicar o código.
+
+## Painel web ao vivo (extensão gráfica)
+```
+dotnet run --project Simulador -- serve        (abre http://localhost:5000)
+```
+Servidor local (sem pacotes extras) que roda o simulador a cada clique: escolha a carga e os parâmetros e veja a linha do tempo, a CPU, as filas, os dispositivos e as molduras de memória, com a explicação de cada evento ("por quê"). Os botões **Comparar políticas** e **Varrer quantum** geram gráficos com execuções reais, e **Rodar testes** executa verificações com valores calculados à mão. Execute a partir da raiz do repositório (as cargas são lidas de `workloads/`).

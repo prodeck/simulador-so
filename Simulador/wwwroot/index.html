@@ -1,0 +1,136 @@
+<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Simulador de SO - Painel ao vivo</title>
+<style>
+:root{--bg:#fff;--fg:#1c1c1e;--mut:#6b6b70;--card:#f4f4f6;--bd:#d9d9de;--run:#2e9e5b;--rdy:#e0a800;--blk:#d64545;--end:#b4b8be;--cs:#7a4bd1;--ac:#2563eb}
+@media(prefers-color-scheme:dark){:root{--bg:#16171a;--fg:#ececf0;--mut:#9a9aa3;--card:#212328;--bd:#383a40;--ac:#6ea0ff}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:14px/1.4 system-ui,sans-serif;padding:12px;max-width:1200px;margin:auto}
+h1{font-size:18px;margin:0 0 8px}h2{font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--mut);margin:0 0 6px}
+.bar{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:8px}
+button,select,.fb{background:var(--card);color:var(--fg);border:1px solid var(--bd);border-radius:6px;padding:5px 10px;font:inherit;cursor:pointer}
+button:hover,.fb:hover{border-color:var(--ac)}#sl{flex:1;min-width:160px}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:8px;padding:10px;margin-bottom:10px;overflow:auto}
+.g{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:10px}.g .card{margin:0}
+.now{font-size:15px;padding:8px 10px;border-left:4px solid var(--ac);background:var(--card);border-radius:4px;margin-bottom:10px}
+.chip{display:inline-block;padding:2px 8px;border-radius:12px;margin:2px;font-size:12px;color:#fff}
+.READY{background:var(--rdy)}.RUNNING{background:var(--run)}.BLOCKED{background:var(--blk)}.TERMINATED{background:var(--end)}.NEW{background:var(--end)}.SW{background:var(--cs)}
+.cpu{font-size:18px;font-weight:600;padding:8px;border:2px dashed var(--bd);border-radius:6px;text-align:center}
+.fr{display:grid;grid-template-columns:repeat(4,1fr);gap:4px}.fr div{border:1px solid var(--bd);border-radius:4px;padding:4px;text-align:center;font-size:12px;min-height:34px}
+.ev{font:12px/1.5 ui-monospace,monospace;white-space:pre-wrap}.ev .c{background:rgba(37,99,235,.18);font-weight:700}
+table{border-collapse:collapse;width:100%}td,th{padding:2px 6px;text-align:left;font-size:13px}pre{font-size:12px;margin:0}small{color:var(--mut)}
+.lg span{margin-right:10px;font-size:12px}.lg i{display:inline-block;width:10px;height:10px;margin-right:3px;border-radius:2px}
+body{background:linear-gradient(#eef2ff,var(--bg) 260px)}@media(prefers-color-scheme:dark){body{background:var(--bg)}}
+h1{font-size:24px;margin:0 0 2px;background:linear-gradient(90deg,#2563eb,#7a4bd1);-webkit-background-clip:text;background-clip:text;color:transparent}
+.sub{color:var(--mut);margin:0 0 12px}.card{box-shadow:0 1px 4px rgba(0,0,0,.08)}button{transition:.15s}button:hover{transform:translateY(-1px)}
+#go{background:var(--ac);color:#fff;border-color:var(--ac);font-weight:600}.hint{font-size:12px;color:var(--mut);margin:-2px 0 8px}label{font-size:12px;color:var(--mut)}
+details.help{background:var(--card);border:1px solid var(--bd);border-radius:8px;padding:8px 14px;margin-bottom:10px}details.help summary{cursor:pointer;font-weight:600}
+details.help li{margin:5px 0}dt{font-weight:600;margin-top:6px}dd{margin:0 0 0 12px;color:var(--mut)}.now{font-size:16px}#why{font-size:14px}
+</style></head><body>
+<h1>Simulador de SO — painel ao vivo</h1>
+<p class="sub">Tudo aqui é simulado (nenhum processo real roda), mas as regras são as de um sistema operacional de verdade: o relógio é lógico e cada decisão aparece como um evento.</p>
+<details class="help" open><summary>Como usar</summary><ol>
+<li><b>▶ Executar simulação:</b> escolha uma carga (ex.: <code>mixed.txt</code>) e a política, e clique em executar. Use <b>▶ Play</b> ou as setas ← → do teclado para andar evento por evento. A frase cinza logo abaixo do evento explica <i>por quê</i> ele aconteceu.</li>
+<li><b>Linha do tempo:</b> mostra quem usa a CPU e quem espera. Troque FCFS por RR e execute de novo: a ordem de execução muda.</li>
+<li><b>Comparar políticas:</b> mesma carga com as 4 políticas, em gráficos. Mensagem: não existe política melhor em tudo. O RR responde rápido, mas gasta mais tempo trocando de thread; prioridades reduzem o retorno médio, mas podem deixar processos de baixa prioridade para o fim.</li>
+<li><b>Varrer quantum:</b> quantum pequeno dá resposta ótima, mas muita sobrecarga de troca de contexto; quantum grande vira FCFS.</li>
+<li><b>Memória:</b> carga <code>memory_belady.txt</code>, página = 100, política FIFO, molduras 3 e depois 4: as faltas <b>sobem</b> de 9 para 10 (anomalia de Belady). Troque para LRU e compare.</li>
+<li><b>✔ Rodar testes:</b> prova ao vivo que os resultados batem com o cálculo feito à mão.</li></ol></details>
+
+<div class="card"><div class="bar">
+<select id="c_workload"></select><select id="c_policy"><option value="fcfs">FCFS — ordem de chegada</option><option value="rr">RR — Round Robin (fatias de tempo)</option><option value="priority">Prioridade (sem preempção)</option><option value="priority-preemptive">Prioridade (com preempção)</option></select>
+<label>quantum <input id="c_quantum" type="number" value="4" min="1" style="width:52px"></label><label>troca <input id="c_cs" type="number" value="1" min="0" style="width:52px"></label>
+<label>molduras <input id="c_frames" type="number" value="8" min="1" style="width:52px"></label><label>página <input id="c_page" type="number" value="256" min="1" style="width:62px"></label>
+<select id="c_repl"><option value="fifo">FIFO — sai a página mais antiga</option><option value="lru">LRU — sai a menos usada</option></select><label>disco <input id="c_block" type="number" value="6" min="1" style="width:48px"></label>
+<label>term. <input id="c_char" type="number" value="2" min="1" style="width:48px"></label><label>falta <input id="c_fault" type="number" value="5" min="1" style="width:48px"></label></div>
+<div class="bar" style="margin:0"><button id="go" title="Roda a simulação com os parâmetros acima">▶ Executar simulação</button><button id="cmp">Comparar políticas</button><button id="qq">Varrer quantum</button><button id="ck">✔ Rodar testes</button></div><p class="hint" style="margin:8px 0 0">Parâmetros: <b>política</b> = regra do escalonador · <b>quantum</b> = fatia de tempo do RR · <b>troca</b> = custo de trocar de thread · <b>molduras</b> = tamanho da memória · <b>página</b> = bytes por página · <b>fifo/lru</b> = quem sai da memória quando enche · <b>disco/term.</b> = tempo de serviço dos dispositivos · <b>falta</b> = tempo para carregar uma página.</p></div>
+<p class="hint">Os 3 gráficos e a caixa de testes abaixo são preenchidos pelos botões <b>Comparar políticas</b>, <b>Varrer quantum</b> e <b>Rodar testes</b> (cada um roda simulações reais no servidor).</p><div class="g" style="margin-bottom:10px"><div class="card" id="ch1"></div><div class="card" id="ch2"></div><div class="card" id="ch3"></div><div class="card" id="ck_out"></div></div>
+<div class="bar"><label class="fb">Abrir log…<input id="f" type="file" accept=".log,.txt" hidden></label><select id="ex"></select>
+<button id="b0" title="Início">⏮</button><button id="b1" title="Evento anterior (←)">◀</button><button id="bp">▶ Play</button><button id="b2" title="Próximo evento (→)">▶|</button><button id="b3" title="Fim">⏭</button>
+<select id="sp"><option value="900">lento</option><option value="400" selected>normal</option><option value="120">rápido</option></select><input id="sl" type="range" min="0" value="0"></div>
+<div class="now" id="now"></div><div id="why" style="margin:-4px 0 10px;color:var(--mut)"></div>
+<div class="card"><h2>Linha do tempo</h2><p class="hint">Cada linha é uma thread e o eixo horizontal é o tempo simulado. A linha azul vertical é o "agora" (o evento selecionado). A primeira linha (CPU) mostra quem estava usando a CPU em cada instante.</p><div id="gt"></div><div class="lg"><span><i style="background:var(--run)"></i>executando</span><span><i style="background:var(--rdy)"></i>pronta (fila)</span><span><i style="background:var(--blk)"></i>bloqueada</span><span><i style="background:var(--cs)"></i>troca de contexto</span><span><i style="background:var(--end)"></i>finalizada</span></div></div>
+<div class="g"><div class="card"><h2>CPU</h2><p class="hint">Quem está executando agora. Simulamos 1 CPU: só uma thread por vez.</p><div class="cpu" id="cpu"></div><h2 style="margin-top:8px">Fila de prontos <small>(ordem de entrada)</small></h2><p class="hint">Threads prontas esperando a CPU; o escalonador escolhe uma daqui.</p><div id="rq"></div></div>
+<div class="card"><h2>Dispositivos <small>(fila FCFS)</small></h2><p class="hint">Disco (DISK) e terminal (TTY): quem está sendo atendido e quem espera na fila de cada um.</p><div id="dv"></div></div>
+<div class="card"><h2>Memória física <small>(molduras: processo:página)</small></h2><p class="hint">Cada quadrado é uma moldura da memória e mostra qual página de qual processo está nela. Quando enche, FIFO/LRU escolhe quem sai.</p><div class="fr" id="mm"></div></div>
+<div class="card"><h2>Threads</h2><p class="hint">Estado atual de cada thread; muda a cada evento.</p><table id="th"></table></div></div>
+<div class="g" style="margin-top:10px"><div class="card"><h2>Eventos</h2><p class="hint">O log em ordem de tempo. A linha em destaque é o evento atual.</p><div class="ev" id="ev"></div></div><div class="card"><h2>Métricas finais <small>(se o log as contiver)</small></h2><p class="hint">Resultado final da simulação: retorno, espera, resposta, uso da CPU, trocas de contexto e faltas de página.</p><pre id="mt">—</pre></div></div>
+<script>
+const SAMPLES={};
+const COL={READY:'var(--rdy)',RUNNING:'var(--run)',BLOCKED:'var(--blk)',TERMINATED:'var(--end)'};
+const $=i=>document.getElementById(i);let EV=[],SN=[],TH=[],CFG={},MT=[],idx=0,T=1,timer=null,SEG={},CS=[];
+const TR=/^(NEW|READY|RUNNING|BLOCKED|TERMINATED)->(NEW|READY|RUNNING|BLOCKED|TERMINATED)/,TL=/^P\d+\.T\d+$/;
+function parse(txt){EV=[];MT=[];CFG={frames:8};let inM=false;
+ for(const l of txt.split(/\r?\n/)){if(l.startsWith('===== M'))inM=true;if(inM){MT.push(l);continue}
+  if(l.startsWith('# config:')){const m=l.match(/frames=(\d+)/);if(m)CFG.frames=+m[1]}
+  if(!l.startsWith('t='))continue;const p=l.split(' | ');EV.push({c:+p[0].slice(2),t:p[1].trim(),o:p[2].trim(),d:p.slice(3).join(' | '),raw:l})}
+ build()}
+function build(){TH=[];SEG={};CS=[];T=Math.max(1,...EV.map(e=>e.c));
+ let cur={th:{},run:null,sw:null,rq:[],dev:{},mem:Array(CFG.frames).fill(null)};SN=[];const open={};let csStart=null;
+ for(const e of EV){const x=e.d.match(TR);
+  if(x&&TL.test(e.o)){if(!TH.includes(e.o)){TH.push(e.o);SEG[e.o]=[]}
+   if(open[e.o])SEG[e.o].push([open[e.o][0],e.c,open[e.o][1]]);open[e.o]=[e.c,x[2]];
+   cur.th[e.o]=x[2];cur.rq=cur.rq.filter(q=>q!=e.o);if(x[2]=='READY')cur.rq.push(e.o);
+   if(cur.run==e.o&&x[2]!='RUNNING')cur.run=null;if(x[2]=='RUNNING')cur.run=e.o}
+  if(e.t=='CONTEXT_SWITCH_START'){cur.sw=e.o.split('>')[1];csStart=[e.c,cur.sw]}
+  if(e.t=='CONTEXT_SWITCH_END'){cur.sw=null;if(csStart)CS.push([csStart[0],e.c,csStart[1]]);csStart=null}
+  const dv=e.o.split(' ')[0],m=e.d.match(/req#(\d+)/);
+  if(e.t=='IO_REQUEST'&&m){(cur.dev[dv]=cur.dev[dv]||[]).push({id:+m[1],th:e.o.split(' ')[1]})}
+  if(e.t=='IO_COMPLETION'&&/interrup/.test(e.d)&&m)cur.dev[dv]=(cur.dev[dv]||[]).filter(r=>r.id!=+m[1]);
+  if(e.t=='PAGE_REPLACED'){const f=e.d.match(/moldura (\d+)/);if(f)cur.mem[+f[1]]=null}
+  if(e.t=='PAGE_LOADED'){const f=e.d.match(/página (\d+) carregada na moldura (\d+)/);if(f)cur.mem[+f[2]]={p:+e.o.slice(1),g:+f[1]}}
+  if(e.t=='TERMINATION'&&/^P\d+$/.test(e.o)){const pid=+e.o.slice(1);cur.mem=cur.mem.map(f=>f&&f.p==pid?null:f)}
+  SN.push(JSON.parse(JSON.stringify(cur)))}
+ for(const k in open)SEG[k].push([open[k][0],T,open[k][1]]);
+ $('sl').max=Math.max(0,EV.length-1);idx=0;gantt();show(0)}
+function gantt(){const W=900,L=64,R=26,H=18,n=TH.length+1,sx=t=>L+(W-L-8)*t/T;let s=`<svg viewBox="0 0 ${W} ${n*R+26}" width="100%">`;
+ const row=(i,lab)=>`<text x="2" y="${i*R+H-4}" font-size="11" fill="currentColor">${lab}</text>`;
+ s+=row(0,'CPU');
+ TH.forEach((t,i)=>{s+=row(i+1,t);for(const [a,b,st] of SEG[t]){if(st=='NEW')continue;
+  s+=`<rect x="${sx(a)}" y="${(i+1)*R+(st=='RUNNING'?0:5)}" width="${Math.max(1,sx(b)-sx(a))}" height="${st=='RUNNING'?H:8}" fill="${COL[st]}"/>`;
+  if(st=='RUNNING')s+=`<rect x="${sx(a)}" y="0" width="${Math.max(1,sx(b)-sx(a))}" height="${H}" fill="${COL[st]}" opacity=".85" stroke="var(--bg)" stroke-width=".5"/><text x="${sx(a)+2}" y="12" font-size="9" fill="#fff">${t.replace('.T1','')}</text>`}});
+ for(const [a,b,d] of CS){s+=`<rect x="${sx(a)}" y="0" width="${Math.max(1.5,sx(b)-sx(a))}" height="${H}" fill="var(--cs)"/>`;const i=TH.indexOf(d)+1;if(i>0)s+=`<rect x="${sx(a)}" y="${i*R}" width="${Math.max(1.5,sx(b)-sx(a))}" height="${H}" fill="var(--cs)"/>`}
+ const st=Math.max(1,Math.ceil(T/12));for(let t=0;t<=T;t+=st)s+=`<text x="${sx(t)}" y="${n*R+14}" font-size="10" text-anchor="middle" fill="currentColor">${t}</text>`;
+ s+=`<line id="cur" x1="0" x2="0" y1="0" y2="${n*R}" stroke="var(--ac)" stroke-width="1.5"/></svg>`;$('gt').innerHTML=s;$('gt').dataset.w=W;$('gt').dataset.l=L}
+function show(i){if(!EV.length)return;idx=Math.max(0,Math.min(EV.length-1,i));$('sl').value=idx;const e=EV[idx],s=SN[idx],W=+$('gt').dataset.w,L=+$('gt').dataset.l;
+ const c=$('cur');if(c){const x=L+(W-L-8)*e.c/T;c.setAttribute('x1',x);c.setAttribute('x2',x)}
+ $('now').innerHTML=`<b>t = ${e.c}</b> · <b>${e.t}</b> · ${e.o}<br><small>${e.d}</small> <small>(evento ${idx+1}/${EV.length})</small>`;
+ $('cpu').innerHTML=s.sw?`<span class="chip SW">trocando contexto → ${s.sw}</span>`:s.run?`<span class="chip RUNNING">${s.run}</span>`:'<small>ociosa</small>';
+ $('rq').innerHTML=s.rq.map(q=>`<span class="chip READY">${q}</span>`).join('')||'<small>vazia</small>';
+ const names=Object.keys(s.dev).concat(['DISK','TTY']).filter((v,k,a)=>a.indexOf(v)==k);
+ $('dv').innerHTML=names.map(d=>{const q=s.dev[d]||[];return`<div><b>${d}</b> ${q.length?`atendendo <span class="chip BLOCKED">${q[0].th}</span>`:'<small>livre</small>'}<div>${q.slice(1).map(r=>`<span class="chip READY">${r.th}</span>`).join('')||''}</div></div>`}).join('');
+ $('mm').innerHTML=s.mem.map((f,k)=>{const hot=(e.t=='PAGE_LOADED'&&e.d.includes('moldura '+k+';'))?'outline:2px solid var(--ac);':'';return f?`<div style="background:hsl(${f.p*67%360},50%,45%);color:#fff;${hot}">M${k}<br>P${f.p}:pág ${f.g}</div>`:`<div style="${hot}"><small>M${k}<br>livre</small></div>`}).join('');
+ $('th').innerHTML='<tr><th>Thread</th><th>Estado</th></tr>'+TH.map(t=>`<tr><td>${t}</td><td><span class="chip ${s.th[t]||'NEW'}">${s.th[t]||'NEW'}</span></td></tr>`).join('');
+ $('ev').innerHTML=EV.slice(Math.max(0,idx-5),idx+4).map((x,k)=>`<div class="${Math.max(0,idx-5)+k==idx?'c':''}">${x.raw.replace(/</g,'&lt;')}</div>`).join('');
+ $('mt').textContent=MT.length?MT.join('\n'):'—'}
+function stop(){clearInterval(timer);timer=null;$('bp').textContent='▶ Play'}
+function play(){if(timer)return stop();$('bp').textContent='⏸ Pausar';if(idx>=EV.length-1)show(0);timer=setInterval(()=>{if(idx>=EV.length-1)return stop();show(idx+1)},+$('sp').value)}
+$('bp').onclick=play;$('b0').onclick=()=>{stop();show(0)};$('b3').onclick=()=>{stop();show(EV.length-1)};$('b1').onclick=()=>{stop();show(idx-1)};$('b2').onclick=()=>{stop();show(idx+1)};
+$('sl').oninput=e=>{stop();show(+e.target.value)};$('sp').onchange=()=>{if(timer){stop();play()}};
+document.onkeydown=e=>{if(e.key=='ArrowRight'){stop();show(idx+1)}else if(e.key=='ArrowLeft'){stop();show(idx-1)}else if(e.key==' '&&e.target.tagName!='SELECT'){e.preventDefault();play()}};
+const ld=t=>{stop();parse(t)};
+$('f').onchange=e=>{const f=e.target.files[0];if(f)f.text().then(ld)};
+document.ondragover=e=>e.preventDefault();document.ondrop=e=>{e.preventDefault();const f=e.dataTransfer.files[0];if(f)f.text().then(ld)};
+$('ex').innerHTML='<option value="">Exemplos…</option>'+Object.keys(SAMPLES).map(k=>`<option>${k}</option>`).join('');
+$('ex').onchange=e=>{if(SAMPLES[e.target.value])ld(SAMPLES[e.target.value])};
+const k0=Object.keys(SAMPLES)[0];if(k0){$('ex').value=k0;ld(SAMPLES[k0])}
+
+const Q=p=>fetch('/api/'+p).then(r=>r.json()).catch(e=>({error:'sem resposta do servidor: '+e}));
+const FL=['workload','policy','quantum','cs','frames','page','repl','block','char','fault'];
+const qs=()=>FL.map(k=>k+'='+encodeURIComponent($('c_'+k).value)).join('&');
+const WHY={ARRIVAL:'Um processo novo chegou ao sistema.',ADMISSION:'O SO admite o processo: suas threads entram na fila de prontos.',
+DISPATCH:()=>'O escalonador ('+$('c_policy').value+') escolheu esta thread entre as prontas e deu a CPU a ela.',
+PREEMPTION:'A thread perdeu a CPU antes de terminar (fim de quantum no RR, ou chegou thread mais prioritária) e voltou à fila.',
+QUANTUM_EXPIRATION:'O tempo máximo seguido de CPU (quantum) acabou.',BLOCK:'A thread precisa esperar algo lento (E/S ou página da memória) e sai da CPU para outra rodar.',
+UNBLOCK:'O que ela esperava terminou; volta à fila de prontos.',IO_REQUEST:'A thread pediu o dispositivo; entra na fila dele (FCFS).',IO_COMPLETION:'Interrupção: o dispositivo terminou o serviço.',
+PAGE_FAULT:'A página não está na memória (falta de página): a thread bloqueia até ela ser carregada.',PAGE_REPLACED:'Não há moldura livre: a política de substituição (FIFO/LRU) escolheu uma vítima.',
+PAGE_LOADED:'A página foi carregada e a tabela de páginas foi atualizada.',MEM_ACCESS:'Acesso à memória: o endereço virtual vira página + deslocamento.',
+CONTEXT_SWITCH_START:'Trocar de thread custa tempo: a CPU salva e restaura contexto e não executa carga útil.',TERMINATION:'A thread (ou o processo) terminou; recursos liberados.',
+FILE_OP:'Operação no sistema de arquivos.',FILE_OPEN:'Abertura: cria um descritor local ao processo, ligado à tabela global.',FILE_ERROR:'O simulador detectou uma operação inválida.'};
+const _s=show;show=function(i){_s(i);const e=EV[idx];if(!e)return;const w=WHY[e.t];$('why').textContent=w?(typeof w=='function'?w():w):''};
+function bars(el,title,lab,v,u){const m=Math.max(...v)||1;el.innerHTML='<h2>'+title+'</h2>'+lab.map((l,i)=>`<div style="display:flex;gap:6px;align-items:center;margin:2px 0"><span style="width:120px;font-size:12px">${l}</span><div style="height:12px;width:${v[i]/m*50}%;background:var(--ac);border-radius:3px"></div><small>${(+v[i]).toFixed(2)}${u}</small></div>`).join('')}
+async function go(){const r=await Q('run?'+qs());if(r.error){$('now').textContent='Erro: '+r.error;return}stop();parse(r.text)}
+async function sweep(p,s){$('ch1').innerHTML='<small>Rodando simulações…</small>';$('ch1').scrollIntoView({behavior:'smooth',block:'center'});const r=await Q(p+'?'+qs());if(r.error){$('ch1').textContent='Erro: '+r.error;return}const n=r.map(x=>x.nome);
+ bars($('ch1'),'Retorno médio (menor é melhor)',n,r.map(x=>x.retorno),'');bars($('ch2'),'Resposta média (menor é melhor)',n,r.map(x=>x.resposta),'');
+ bars($('ch3'),s?'Sobrecarga de troca de contexto (%)':'Utilização útil da CPU (%)',n,r.map(x=>s?x.sobrecarga:x.cpu),'%')}
+async function ck(){$('ck_out').innerHTML='<small>Rodando testes…</small>';$('ck_out').scrollIntoView({behavior:'smooth',block:'center'});const r=await Q('checks');if(!Array.isArray(r)){$('ck_out').textContent='Erro: '+r.error;return}$('ck_out').innerHTML='<h2>Testes de verificação (ao vivo)</h2>'+r.map(x=>`<div>${x.ok?'✅':'❌'} ${x.nome}<br><small>${x.detalhe}</small></div>`).join('')}
+$('go').onclick=go;$('cmp').onclick=()=>sweep('compare',0);$('qq').onclick=()=>sweep('quantum',1);$('ck').onclick=ck;
+Q('workloads').then(w=>{$('c_workload').innerHTML=w.map(n=>`<option>${n}</option>`).join('');$('c_workload').value=w.includes('mixed.txt')?'mixed.txt':w[0];go()});
+</script></body></html>

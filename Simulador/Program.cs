@@ -19,6 +19,7 @@ public static class Program
   dotnet run --project Simulador -- run --workload <arquivo | gen:cpu|io|mixed:N> [opções]
   dotnet run --project Simulador -- generate --type cpu|io|mixed --processes N [--seed S] [--out arquivo]
   dotnet run --project Simulador -- experiments [docs/experimentos.md]
+  dotnet run --project Simulador -- serve [porta]        painel web ao vivo (http://localhost:5000)
 
 Opções do comando run (valores padrão entre parênteses):
   --policy fcfs|rr|priority|priority-preemptive   política de escalonamento (fcfs)
@@ -62,8 +63,11 @@ Opções do comando run (valores padrão entre parênteses):
                 case "experiments":
                     ExperimentRunner.Execute(args.Length > 1 ? args[1] : null, output);
                     return 0;
+                case "serve":
+                    Sim.Web.Server.Run(args.Length > 1 && int.TryParse(args[1], out int port) ? port : 5000, output);
+                    return 0;
                 default:
-                    throw new ConfigException($"comando desconhecido: '{args[0]}' (use run, generate ou experiments)");
+                    throw new ConfigException($"comando desconhecido: '{args[0]}' (use run, generate, experiments ou serve)");
             }
         }
         catch (Exception e) when (e is ConfigException || e is WorkloadException)
