@@ -96,20 +96,24 @@ Belady (`memory_belady.txt`, `--page-size 100`): FIFO 3 molduras = 9 faltas, 4 m
 - **E/S**: `DISK` (bloco, tempo = `--block-time` × unidades) e `TTY` (caractere, tempo fixo), fila FCFS por dispositivo (política substituível por `IIORequestPolicy`).
 - **Arquivos**: alocação **encadeada** (4 bytes por bloco para o ponteiro). Limitações: acesso aleatório exige percorrer a cadeia; ponteiros reduzem a capacidade útil; sem `seek` (ler logo após escrever lê no fim do arquivo — use outro descritor). Operações de arquivo custam 1 unidade de CPU e não geram E/S de disco.
 - Diferenças em relação ao UML preliminar: `Thread` → `SimThread`; `cpuBursts` → `program: List<Operation>`; adicionados `Kernel`, `Operation`, `IIORequestPolicy`, `Simulation`. Diagrama em `docs/diagrama-classes.puml`.
-- O gerador de cargas usa `System.Random`; a mesma semente é reprodutível **nesta** versão (não gera o mesmo texto que a versão Java).
+- O gerador de cargas usa `System.Random`: a mesma semente gera sempre a mesma carga.
 
 ## Estrutura
 ```
-Simulador/{Core,Os,Processes,Cpu,Memory,Devices,Fs,Workload,Experiments}   código
+Simulador/{Core,Os,Processes,Cpu,Memory,Devices,Fs,Workload,Experiments,Web}   código
+Simulador/wwwroot/index.html                                                painel web (extensão gráfica)
 Simulador.Tests/                                                          testes
 workloads/  docs/  scripts/
 ```
-
-## Autoria
-Nenhum pacote externo. **Declare no relatório as ferramentas de apoio (inclusive IA)** conforme a disciplina, e garanta que todos saibam explicar o código.
 
 ## Painel web ao vivo (extensão gráfica)
 ```
 dotnet run --project Simulador -- serve        (abre http://localhost:5000)
 ```
 Servidor local (sem pacotes extras) que roda o simulador a cada clique: escolha a carga e os parâmetros e veja a linha do tempo, a CPU, as filas, os dispositivos e as molduras de memória, com a explicação de cada evento ("por quê"). Os botões **Comparar políticas** e **Varrer quantum** geram gráficos com execuções reais, e **Rodar testes** executa verificações com valores calculados à mão. Execute a partir da raiz do repositório (as cargas são lidas de `workloads/`).
+
+## Autoria
+
+Trabalho desenvolvido por Gabriel Vinicius Mathias Alves, Nicholas Luiz Carboni e Ana Julia Martins Alves (FHO Araras), na disciplina de Sistemas Operacionais (Prof. Maurício Acconcia Dias).
+
+O projeto não utiliza bibliotecas externas. Como ferramenta de apoio, foi utilizado o assistente de IA Claude (Anthropic) no desenvolvimento do código e dos testes e na redação do relatório. O grupo revisou o material e responde por ele.
